@@ -48,6 +48,8 @@ support `USE`). Two scripts are added:
 
 ## Run it locally
 
+**Step-by-step for graders: [HOW_TO_RUN.md](HOW_TO_RUN.md)** (given scripts → `Team_118.sql` → `database/local_login.sql` → `npm run dev`).
+
 Requirements: Node 24, a SQL Server database loaded with scripts 01, 02, 04 and 05.
 
 ```powershell

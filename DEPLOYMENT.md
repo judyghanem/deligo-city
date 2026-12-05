@@ -68,14 +68,14 @@ unavailable, it is waking from pause; run it again after a few seconds.
 
 The repository holds the code only. `.gitignore` keeps `.env` files out.
 
-1. Create a **public** repository, e.g. `deligo` (or let me create it and push for you; I'll ask first).
+1. Create a **public** repository, `deligo-city` (already created and pushed).
 2. Push this project to its `main` branch.
 3. Repository **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 ## 3. Render (the API)
 
 1. Sign up at <https://render.com> with your GitHub account (free plan, no card needed).
-2. **New → Blueprint** → pick the `deligo` repository. Render reads `render.yaml`.
+2. **New → Blueprint** → pick the `deligo-city` repository. Render reads `render.yaml`.
 3. It asks for three values:
    * `DB_SERVER`: `<deligo-yourname>.database.windows.net`
    * `DB_PASSWORD`: the `deligo_app` password from step 1
@@ -96,7 +96,7 @@ The repository holds the code only. `.gitignore` keeps `.env` files out.
    name `VITE_API_URL`, value your Render URL (e.g. `https://deligo-api.onrender.com`, no trailing slash).
    It is a public address, not a secret.
 2. **Actions → Deploy website to GitHub Pages → Run workflow** (it also runs on every push to `main`).
-3. When it is green, the site is at `https://<your-github-username>.github.io/deligo/`.
+3. When it is green, the site is at `https://<your-github-username>.github.io/deligo-city/`.
 
 ## 5. After it is live
 

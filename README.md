@@ -1,5 +1,7 @@
 # DeliGo · Night District
 
+Databases I, Winter 2026 · Milestone 3 · **Team 118**
+
 A 3D, walkable night city on top of the DeliGo database project (Databases I, Winter 2026, Milestone 3).
 Customers walk a neon-lit street, step into restaurants and pharmacies, and order. Partners, riders
 and admins each have their own workspace. Every screen reads from and writes to the SQL Server

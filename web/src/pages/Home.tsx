@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCity } from '../store/city'
 import { useSession } from '../store/session'
+import { useCustomer } from '../store/customer'
+import type { Role } from '../lib/types'
 import { api } from '../lib/api'
 import { BusinessCard, Photo } from '../components/BusinessCard'
 import { useDeliveryZone } from '../components/SiteLayout'
@@ -11,6 +13,66 @@ import { Spinner, ErrorNote } from '../components/ui'
 import { CITY_PROMO_PHOTO, HERO_PHOTO, categoryPhoto, productPhoto } from '../lib/photos'
 import { egp } from '../lib/format'
 import type { CityBusiness } from '../lib/types'
+
+const ROLES: { role: Role; title: string; text: string }[] = [
+  { role: 'customer', title: 'Customer', text: 'Order food and pharmacy items' },
+  { role: 'partner', title: 'Partner', text: 'Run your restaurant or pharmacy' },
+  { role: 'rider', title: 'Rider', text: 'Deliver orders and earn' },
+]
+
+/** Start panel for guests (Milestone 3, 3.1c): Log in and Register for each user type; admins only log in. */
+function StartPanel() {
+  return (
+    <div className="panel w-full p-5 lg:max-w-[400px]">
+      <div className="eyebrow">Welcome to DeliGo</div>
+      <h2 className="mt-1 text-[20px] font-extrabold tracking-tight">Log in or register</h2>
+      <ul className="mt-4 space-y-2">
+        {ROLES.map((r) => (
+          <li key={r.role} className="flex items-center gap-3 rounded-sm border border-white/[0.06] bg-night-950/50 px-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              <div className="text-[14px] font-bold">{r.title}</div>
+              <div className="truncate text-[12px] text-mist">{r.text}</div>
+            </div>
+            <Link to="/signin" state={{ need: r.role, mode: 'login' }} className="btn-primary btn-sm">Log in</Link>
+            <Link to="/signin" state={{ need: r.role, mode: 'register' }} className="btn-ghost btn-sm">Register</Link>
+          </li>
+        ))}
+        <li className="flex items-center gap-3 rounded-sm border border-white/[0.06] bg-night-950/50 px-3 py-2.5">
+          <div className="min-w-0 flex-1">
+            <div className="text-[14px] font-bold">Admin</div>
+            <div className="truncate text-[12px] text-mist">Platform staff only</div>
+          </div>
+          <Link to="/signin" state={{ need: 'admin', mode: 'login' }} className="btn-primary btn-sm">Log in</Link>
+        </li>
+      </ul>
+      <p className="mt-3 text-[12px] text-fog">Or just browse the restaurants below as a guest.</p>
+    </div>
+  )
+}
+
+/** Customer home header (Milestone 3, 3.5a): my name, my active address and my wallet balance. */
+function WelcomeBar() {
+  const profile = useCustomer((s) => s.profile)
+  if (!profile) return null
+  const h = new Date().getHours()
+  const hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
+  return (
+    <div className="panel mb-6 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+      <div className="min-w-0 flex-1">
+        <div className="eyebrow">Your home</div>
+        <div className="mt-0.5 text-[20px] font-extrabold tracking-tight">{hello}, {profile.customer_name}</div>
+      </div>
+      <Link to="/account" className="min-w-0 hover:text-cyan">
+        <div className="text-[11px] uppercase tracking-wider text-fog">Delivering to</div>
+        <div className="max-w-[280px] truncate text-[14px] font-semibold">{profile.active_address ? `${profile.active_zone} · ${profile.active_address}` : 'No active address yet: add one'}</div>
+      </Link>
+      <Link to="/account" className="hover:text-cyan">
+        <div className="text-[11px] uppercase tracking-wider text-fog">Wallet balance</div>
+        <div className="font-mono text-[16px] font-bold text-gold">{egp(profile.wallet_balance)}</div>
+      </Link>
+    </div>
+  )
+}
 
 interface Picks { recommended: { product_id: number; product_name: string; business_name: string; category: string; final_price: number }[] }
 
@@ -72,7 +134,9 @@ export default function Home() {
         <img src={HERO_PHOTO(1800)} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-night-950 via-night-950/80 to-night-950/30" />
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-night-900 to-transparent" />
-        <div className="relative mx-auto max-w-[1240px] px-4 py-16 sm:px-6 sm:py-24">
+        <div className="relative mx-auto max-w-[1240px] px-4 py-10 sm:px-6 sm:py-16">
+          {user?.role === 'customer' && <WelcomeBar />}
+          <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-[620px]">
             <div className="eyebrow text-amber">Food · Pharmacy · Delivered tonight</div>
             <h1 className="display mt-3 text-[clamp(40px,6vw,70px)] leading-[0.95]">Hungry? Cairo’s kitchens are <span className="italic text-cyan">still open.</span></h1>
@@ -83,7 +147,8 @@ export default function Home() {
               <input className="min-w-0 flex-1 bg-transparent px-4 text-[15px] outline-none placeholder:text-fog" placeholder="Koshary, pizza, sushi, Panadol…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search restaurants and dishes" />
               <button className="btn-primary rounded-full px-5">Find food</button>
             </form>
-            {!user && <p className="mt-4 text-[13px] text-mist">Browsing as a guest. <Link className="btn-link" to="/signin" state={{ need: 'customer' }}>Sign in</Link> to order.</p>}
+          </div>
+          {!user && <StartPanel />}
           </div>
         </div>
       </section>

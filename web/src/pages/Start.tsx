@@ -20,8 +20,8 @@ const ROLE_BLURB: Record<Role, string> = {
 export default function Start({ serverDown }: { serverDown: boolean }) {
   const user = useSession((s) => s.user)
   const navigate = useNavigate()
-  const location = useLocation() as { state?: { need?: Role; from?: string } }
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const location = useLocation() as { state?: { need?: Role; from?: string; mode?: 'login' | 'register' } }
+  const [mode, setMode] = useState<'login' | 'register'>(location.state?.mode === 'register' && location.state?.need !== 'admin' ? 'register' : 'login')
   const [role, setRole] = useState<Role>(location.state?.need || 'customer')
 
   useEffect(() => {

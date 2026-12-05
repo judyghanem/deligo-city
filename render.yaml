@@ -1,0 +1,38 @@
+# Render Blueprint for the DeliGo API (Node, free plan). Secrets marked sync:false are typed
+# into the Render dashboard when the Blueprint is created; they are never stored in Git.
+services:
+  - type: web
+    name: deligo-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/live
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: DB_SERVER
+        sync: false          # e.g. deligo-yourname.database.windows.net
+      - key: DB_PORT
+        value: "1433"
+      - key: DB_NAME
+        value: DeliGo
+      - key: DB_USER
+        value: deligo_app
+      - key: DB_PASSWORD
+        sync: false          # the deligo_app password you chose; never commit it
+      - key: DB_ENCRYPT
+        value: "true"
+      - key: DB_TRUST_CERT
+        value: "false"
+      - key: DB_CLOCK
+        value: utc
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false          # https://<your-github-username>.github.io

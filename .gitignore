@@ -1,0 +1,14 @@
+# dependencies and builds
+node_modules/
+dist/
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+# local tooling
+.claude/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,23 @@
+SET NOCOUNT ON;
+SELECT 'counts' t,(SELECT COUNT(*) FROM Users) users,(SELECT COUNT(*) FROM Business) biz,(SELECT COUNT(*) FROM Product) prod,(SELECT COUNT(*) FROM Orders) ord;
+SELECT 'admin login ok' t, dbo.AdminLoginValidation('mona.hassan','Pass@001') ok, dbo.AdminLoginValidation('mona.hassan','wrong') bad;
+SELECT 'customer login' t, dbo.CustomerLoginValidation('ahmed.salem','Pass@017') ok, dbo.CustomerLoginValidation('youssef.amin','Pass@021') blacklisted;
+SELECT 'details' t, business_name, is_open_now, avg_rating, number_of_ratings FROM dbo.h_BusinessDetails(1);
+SELECT 'search' t, * FROM dbo.Search_Platform(17,'Pizza');
+BEGIN TRAN;
+  DECLARE @rc INT;
+  EXEC @rc = Customer_Register 'Test',NULL,'User','test.user','Pass@999','test.user@mail.com','01234567890','2000-01-01';
+  SELECT 'register rc' t, @rc rc, dbo.CustomerLoginValidation('test.user','Pass@999') can_login;
+  EXEC @rc = Customer_Register 'Test',NULL,'User','test.user','Pass@999','test.user@mail.com','01234567890','2000-01-01';
+  SELECT 'duplicate register rc (expect -2)' t, @rc rc;
+  SELECT 'voucher discount (expect 50)' t, dbo.Calculate_Voucher_Discount(3, 150.00) d;
+  EXEC @rc = Add_To_Cart 9, 11, 1, NULL;   -- Sushi Zen is in Zamalek, cart 9 is Maadi
+  SELECT 'zone mismatch rc (expect -5)' t, @rc rc;
+  EXEC @rc = Checkout_Cart 9, 3, 'Card', 1;
+  SELECT 'checkout rc (expect 0)' t, @rc rc;
+  SELECT 'new order' t, o.order_id, o.status, o.total_amount, o.discount_amount FROM Orders o WHERE o.cart_id = 9;
+  SELECT 'suborders' t, s.business_id, s.status, s.total_price, s.delivery_fee, d.rider_id FROM SubOrder s JOIN Orders o ON o.order_id=s.order_id LEFT JOIN Delivery d ON d.suborder_id=s.suborder_id WHERE o.cart_id = 9;
+  SELECT 'reconcile mismatches (expect 0 rows)' t, COUNT(*) n FROM dbo.Reconcile_Order_Totals();
+ROLLBACK;
+SELECT 'rolled back' t, (SELECT COUNT(*) FROM Orders) ord, (SELECT COUNT(*) FROM Users) users;
+SELECT 'clock' t, GETDATE() server_now, SYSDATETIMEOFFSET() with_offset;

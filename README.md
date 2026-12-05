@@ -2,19 +2,22 @@
 
 Databases I, Winter 2026 · Milestone 3 · **Team 118**
 
-A 3D, walkable night city on top of the DeliGo database project (Databases I, Winter 2026, Milestone 3).
-Customers walk a neon-lit street, step into restaurants and pharmacies, and order. Partners, riders
-and admins each have their own workspace. Every screen reads from and writes to the SQL Server
+A food and pharmacy delivery website on top of the DeliGo database project (Databases I, Winter 2026,
+Milestone 3). Customers browse restaurants and pharmacies with photos, search, fill a bag from several
+places at once, check out and track their orders. As an extra, they can also walk a 3D night city
+built from the same data and step into any business. Partners, riders and admins each have their own workspace. Every screen reads from and writes to the SQL Server
 database through the Milestone 2 procedures, functions and views.
 
 ```
 GitHub Pages (web/)  ──HTTPS + JWT──▶  Render (server/, Node API)  ──TLS──▶  Azure SQL Database
- React + Three.js city                  calls Milestone 2 procedures         Milestone 2 schema + seed
+ React site + 3D city                   calls Milestone 2 procedures         Milestone 2 schema + seed
 ```
 
-* **web/**: Vite, React 19, TypeScript, React Three Fiber. The city is generated from the
-  database: each zone is a district, each business a building whose look comes from its
-  type, cuisine and name. No image files or downloaded 3D models; geometry and textures are procedural.
+* **web/**: Vite, React 19, TypeScript, Tailwind, React Three Fiber. Photos of restaurants and
+  dishes are free Unsplash photos (Unsplash License), loaded from images.unsplash.com and matched
+  to each business and product by its name and category (`web/src/lib/photos.ts`); the database is
+  unchanged. The optional 3D city at `#/city` is generated from the database: each zone is a
+  district, each business a building whose look comes from its type, cuisine and name.
 * **server/**: Node 24 + Express. It is the only thing that talks to SQL. It signs in with a
   least-privilege database user that can only EXECUTE procedures/functions and SELECT views.
 * **database/**: the Milestone 2 scripts prepared for Azure SQL, plus read-only helpers.

@@ -1,6 +1,6 @@
 // Inside a business: details (h_BusinessDetails), menu (t_BusinessMenu), reviews and ordering.
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import type { BusinessDetails, MenuItem } from '../lib/types'
 import { useSession } from '../store/session'
@@ -10,38 +10,21 @@ import { OverlayPage } from '../components/Overlay'
 import { BusinessMark, Stars } from '../components/brand'
 import { QtyStepper } from '../components/CartDrawer'
 import { Empty, ErrorNote, Modal, Spinner, useLoad } from '../components/ui'
-import { ARCHETYPE_LABEL, archetypeOf, identityOf, signFont, type Identity } from '../lib/brand'
+import { ARCHETYPE_LABEL, archetypeOf, identityOf, type Identity } from '../lib/brand'
+import { businessPhoto, productPhoto } from '../lib/photos'
+import { Photo } from '../components/BusinessCard'
 import { date, egp, hours, rating } from '../lib/format'
 
 function Cover({ b, id }: { b: BusinessDetails; id: Identity }) {
   const lit = b.status === 'Active'
   return (
-    <div className="relative h-[220px] overflow-hidden rounded-md border border-white/[0.06] sm:h-[260px]"
-      style={{ background: `linear-gradient(180deg, rgba(5,8,15,.72), rgba(5,8,15,.45) 55%, rgba(5,8,15,.9)), linear-gradient(180deg, ${id.facade2} 0%, ${id.facade} 62%, #05080f 100%)` }}>
-      {/* window grid */}
-      <div className="absolute inset-x-0 top-0 h-[46%] opacity-70"
-        style={{
-          backgroundImage: `linear-gradient(90deg, transparent 0 18%, ${id.glass}55 18% 30%, transparent 30% 44%, ${id.glass}33 44% 56%, transparent 56% 70%, ${id.glass}55 70% 82%, transparent 82%)`,
-          backgroundSize: '220px 100%', maskImage: 'linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent)',
-        }} />
-      {/* awning stripe */}
-      <div className="absolute inset-x-0 top-[50%] h-3" style={{ background: `repeating-linear-gradient(90deg, ${id.accent} 0 26px, ${id.trim} 26px 52px)`, opacity: 0.85 }} />
-      {/* neon sign */}
-      <div className="absolute inset-x-0 top-[16%] text-center">
-        <div className={`inline-block px-5 ${lit ? 'anim-flicker' : ''}`}
-          style={{
-            font: signFont(id.font, 54), color: lit ? id.neon : '#5d6884', letterSpacing: id.font === 'sans' ? '-0.02em' : '0',
-            textShadow: lit ? `0 0 6px ${id.neon}, 0 0 22px ${id.neon}aa, 0 0 48px ${id.neon}66` : 'none',
-          }}>
-          {b.business_name}
-        </div>
-        <div className="mt-1 font-mono text-[11px] uppercase tracking-[0.3em]" style={{ color: lit ? id.accent : '#5d6884' }}>{id.tagline}</div>
+    <div className="relative h-[220px] overflow-hidden rounded-md border border-white/[0.06] sm:h-[300px]">
+      <Photo src={businessPhoto(b, 1400, 600)} alt={b.business_name} className={`absolute inset-0 ${lit ? '' : '[&_img]:grayscale-[0.6]'}`} />
+      <div className="absolute inset-0 bg-gradient-to-t from-night-950 via-night-950/35 to-night-950/10" />
+      <div className="absolute bottom-4 left-4 flex items-end gap-3">
+        <div className="rounded-sm bg-night-950/90 p-1.5 backdrop-blur"><BusinessMark business={b} size={58} /></div>
+        <div className="mb-1 hidden font-mono text-[11px] uppercase tracking-[0.3em] sm:block" style={{ color: lit ? id.accent : '#8a93ad' }}>{id.tagline}</div>
       </div>
-      {/* lit storefront */}
-      <div className="absolute inset-x-[12%] bottom-0 h-[34%] rounded-t-sm"
-        style={{ background: lit ? `linear-gradient(180deg, ${id.glass}66, ${id.neon}22)` : 'linear-gradient(180deg,#151e38,#0a1022)', boxShadow: lit ? `0 0 60px ${id.neon}33` : 'none' }} />
-      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-night-950 to-transparent" />
-      <div className="absolute bottom-4 left-4"><BusinessMark business={b} size={58} /></div>
     </div>
   )
 }
@@ -50,6 +33,7 @@ function ItemDialog({ item, b, onClose }: { item: MenuItem | null; b: BusinessDe
   const user = useSession((s) => s.user)
   const { add, busy } = useCustomer()
   const navigate = useNavigate()
+  const location = useLocation()
   const [qty, setQty] = useState(1)
   const [notes, setNotes] = useState('')
   useEffect(() => { setQty(1); setNotes('') }, [item?.product_id])
@@ -57,6 +41,7 @@ function ItemDialog({ item, b, onClose }: { item: MenuItem | null; b: BusinessDe
   const orderable = b.status === 'Active' && item.is_available
   return (
     <Modal open onClose={onClose} title={item.product_name} eyebrow={`${b.business_name} · ${item.category}`}>
+      <Photo src={productPhoto(item, 900, 560)} alt={item.product_name} className="-mt-1 mb-4 aspect-[16/10] rounded-sm" />
       {item.description && <p className="text-[14px] leading-relaxed text-ivory-dim">{item.description}</p>}
       <div className="mt-3 flex items-baseline gap-2">
         <span className="price text-[20px] text-ivory">{egp(item.final_price)}</span>
@@ -68,7 +53,7 @@ function ItemDialog({ item, b, onClose }: { item: MenuItem | null; b: BusinessDe
       ) : user?.role !== 'customer' ? (
         <div className="mt-5 flex items-center justify-between gap-3">
           <p className="text-[13px] text-mist">Sign in as a customer to order.</p>
-          <button className="btn-primary" onClick={() => navigate('/', { state: { need: 'customer' } })}>Sign in</button>
+          <button className="btn-primary" onClick={() => navigate('/signin', { state: { need: 'customer', from: location.pathname } })}>Sign in</button>
         </div>
       ) : (
         <>
@@ -102,6 +87,7 @@ function Heart({ on, onClick, label }: { on: boolean; onClick: () => void; label
 
 export default function BusinessPage() {
   const { id } = useParams()
+  const fromCity = (useLocation().state as { from?: string } | null)?.from === 'city'
   const user = useSession((s) => s.user)
   const profile = useCustomer((s) => s.profile)
   const { data: b, error, loading, reload } = useLoad(() => api.get<BusinessDetails>(`/api/businesses/${id}`), [id])
@@ -147,7 +133,7 @@ export default function BusinessPage() {
     : null
 
   return (
-    <OverlayPage>
+    <OverlayPage back={fromCity ? { to: '/city', label: 'Back to the 3D street' } : { to: '/', label: 'All restaurants' }}>
       <Cover b={b} id={identity} />
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -185,7 +171,7 @@ export default function BusinessPage() {
                 {items.map((m) => (
                   <li key={m.product_id}>
                     <div role="button" tabIndex={0} onClick={() => setItem(m)} onKeyDown={(e) => { if (e.key === 'Enter') setItem(m) }}
-                      className={`panel-flat group flex h-full cursor-pointer gap-3 px-4 py-3.5 transition-colors hover:border-cyan/40 ${m.is_available ? '' : 'opacity-55'}`}>
+                      className={`panel-flat group flex h-full cursor-pointer gap-3 p-3 transition-colors hover:border-cyan/40 ${m.is_available ? '' : 'opacity-55'}`}>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="text-[14.5px] font-semibold">{m.product_name}</span>
@@ -197,11 +183,14 @@ export default function BusinessPage() {
                           {m.discount_amount > 0 && <span className="price text-[11.5px] text-fog line-through">{egp(m.price)}</span>}
                         </div>
                       </div>
-                      <div className="flex flex-col items-end justify-between">
-                        <Heart on={favP.has(m.product_id)} onClick={() => toggleFav(m.product_id, 'Product')} label={favP.has(m.product_id) ? 'Remove from favorites' : 'Save to favorites'} />
+                      <div className="relative shrink-0">
+                        <Photo src={productPhoto(m, 240, 240)} alt={m.product_name} className="h-[104px] w-[104px] rounded-sm" />
                         {m.is_available && b.status === 'Active' && (
-                          <span className="flex h-8 w-8 items-center justify-center rounded-xs border border-cyan/40 text-cyan transition-colors group-hover:bg-cyan group-hover:text-night-950" aria-hidden>+</span>
+                          <span className="absolute -bottom-1.5 -right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-cyan text-[18px] font-bold text-night-950 shadow-lg transition-transform group-hover:scale-110" aria-hidden>+</span>
                         )}
+                      </div>
+                      <div className="-ml-1 flex flex-col items-end justify-start">
+                        <Heart on={favP.has(m.product_id)} onClick={() => toggleFav(m.product_id, 'Product')} label={favP.has(m.product_id) ? 'Remove from favorites' : 'Save to favorites'} />
                       </div>
                     </div>
                   </li>

@@ -9,6 +9,7 @@ import { useCity } from '../../store/city'
 import { toast } from '../../store/toast'
 import { OverlayPage } from '../../components/Overlay'
 import { BusinessMark } from '../../components/brand'
+import { ProductThumb } from '../../components/BusinessCard'
 import { Empty, ErrorNote, Modal, Spinner, useLoad } from '../../components/ui'
 import { date, egp } from '../../lib/format'
 import { AddCardForm } from './forms'
@@ -62,8 +63,8 @@ export default function Checkout() {
           <p className="mt-2 text-[14px] text-mist">{placed.message}</p>
           <p className="price mt-3 text-[18px] text-cyan">{egp(placed.total)}</p>
           <div className="mt-6 flex justify-center gap-2">
-            {placed.order_id && <Link className="btn-primary" to={`/city/orders/${placed.order_id}`}>Track this order</Link>}
-            <Link className="btn-ghost" to="/city">Back to the street</Link>
+            {placed.order_id && <Link className="btn-primary" to={`/orders/${placed.order_id}`}>Track this order</Link>}
+            <Link className="btn-ghost" to="/">Keep browsing</Link>
           </div>
         </div>
       </OverlayPage>
@@ -83,7 +84,7 @@ export default function Checkout() {
 
       {quote.error && <div className="mt-4"><ErrorNote message={quote.error} onRetry={quote.reload} /></div>}
       {quote.loading && !q && <div className="flex h-40 items-center justify-center"><Spinner className="h-6 w-6 text-cyan" /></div>}
-      {empty && <Empty title="Your bag is empty"><Link className="btn-link" to="/city">Find something to eat</Link></Empty>}
+      {empty && <Empty title="Your bag is empty"><Link className="btn-link" to="/">Find something to eat</Link></Empty>}
 
       {q && !empty && (
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -96,7 +97,7 @@ export default function Checkout() {
                     <div className="mt-1 text-[14.5px]"><span className="font-semibold">{profile.active_address}</span> <span className="text-mist">· {profile.active_zone}</span></div>
                   ) : <div className="mt-1 text-[14px] text-amber">You have no active address yet.</div>}
                 </div>
-                <Link className="btn-link" to="/city/account">Change</Link>
+                <Link className="btn-link" to="/account">Change</Link>
               </div>
             </section>
 
@@ -114,7 +115,8 @@ export default function Checkout() {
                   <ul className="mt-3 divide-y divide-white/[0.04] text-[13.5px]">
                     {g.items.map((it) => (
                       <li key={it.product_id} className="flex items-start gap-3 py-2">
-                        <span className="font-mono text-[12px] text-mist">{it.quantity}×</span>
+                        <ProductThumb p={it} size={44} className="h-[44px] w-[44px]" />
+                        <span className="mt-0.5 font-mono text-[12px] text-mist">{it.quantity}×</span>
                         <span className="flex-1">
                           <span className={it.is_available ? '' : 'text-coral line-through'}>{it.product_name}</span>
                           {it.notes && <span className="block text-[11.5px] text-fog">“{it.notes}”</span>}

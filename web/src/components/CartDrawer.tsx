@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useCustomer, cartCount } from '../store/customer'
 import { useCity } from '../store/city'
 import { BusinessMark } from './brand'
+import { ProductThumb } from './BusinessCard'
 import { Empty, Spinner } from './ui'
 import { egp } from '../lib/format'
 import type { CartItem } from '../lib/types'
@@ -36,6 +37,7 @@ function Line({ it }: { it: CartItem }) {
   return (
     <li className="py-3">
       <div className="flex items-start gap-3">
+        <ProductThumb p={it} size={52} className={`h-[52px] w-[52px] ${it.is_available ? '' : 'opacity-50'}`} />
         <div className="min-w-0 flex-1">
           <div className={`text-[13.5px] font-semibold ${it.is_available ? '' : 'text-mist line-through'}`}>{it.product_name}</div>
           <div className="font-mono text-[11.5px] text-mist">{egp(it.unit_price)} each</div>
@@ -124,7 +126,7 @@ export function CartDrawer() {
             </dl>
             {!profile?.active_address_id && <p className="mt-2 text-[12px] text-amber">Add a delivery address in your account before checking out.</p>}
             <button className="btn-primary mt-3 w-full" disabled={unavailable || busy}
-              onClick={() => { setCartOpen(false); navigate('/city/checkout') }}>
+              onClick={() => { setCartOpen(false); navigate('/checkout') }}>
               Review &amp; check out
             </button>
             <p className="mt-2 text-center text-[11px] text-fog">Vouchers and payment are chosen on the next step.</p>

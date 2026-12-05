@@ -9,6 +9,8 @@ import { api } from './lib/api'
 import { toast } from './store/toast'
 
 const Start = lazy(() => import('./pages/Start'))
+const Home = lazy(() => import('./pages/Home'))
+const SiteLayout = lazy(() => import('./components/SiteLayout'))
 const Explore = lazy(() => import('./pages/Explore'))
 const BusinessPage = lazy(() => import('./pages/BusinessPage'))
 const Discover = lazy(() => import('./pages/Discover'))
@@ -24,12 +26,12 @@ const AdminApp = lazy(() => import('./pages/admin/AdminApp'))
 function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
   const user = useSession((s) => s.user)
   const location = useLocation()
-  if (!user) return <Navigate to="/" replace state={{ from: location.pathname, need: role }} />
+  if (!user) return <Navigate to="/signin" replace state={{ from: location.pathname, need: role }} />
   if (user.role !== role) return <Navigate to={HOME_OF[user.role]} replace />
   return <>{children}</>
 }
 
-/** The city is open to guests and customers; partners, riders and admins have their own home. */
+/** The shop and the city are for guests and customers; partners, riders and admins have their own home. */
 function CityAccess({ children }: { children: ReactNode }) {
   const user = useSession((s) => s.user)
   if (user && user.role !== 'customer') return <Navigate to={HOME_OF[user.role]} replace />
@@ -83,15 +85,18 @@ export default function App() {
       <SessionWatcher />
       <Suspense fallback={<LoadingScreen stage="page" />}>
         <Routes>
-          <Route path="/" element={<Start serverDown={server === 'down'} />} />
-          <Route path="/city" element={<CityAccess><Explore /></CityAccess>}>
+          <Route path="/signin" element={<Start serverDown={server === 'down'} />} />
+          <Route element={<CityAccess><SiteLayout /></CityAccess>}>
+            <Route index element={<Home />} />
+            <Route path="browse" element={<Discover />} />
             <Route path="b/:id" element={<BusinessPage />} />
-            <Route path="discover" element={<Discover />} />
             <Route path="checkout" element={<RequireRole role="customer"><Checkout /></RequireRole>} />
             <Route path="orders" element={<RequireRole role="customer"><Orders /></RequireRole>} />
             <Route path="orders/:id" element={<RequireRole role="customer"><OrderDetail /></RequireRole>} />
             <Route path="account" element={<RequireRole role="customer"><Account /></RequireRole>} />
           </Route>
+          <Route path="/city" element={<CityAccess><Explore /></CityAccess>} />
+          <Route path="/city/*" element={<Navigate to="/city" replace />} />
           <Route path="/partner/*" element={<RequireRole role="partner"><PartnerApp /></RequireRole>} />
           <Route path="/rider/*" element={<RequireRole role="rider"><RiderApp /></RequireRole>} />
           <Route path="/admin/*" element={<RequireRole role="admin"><AdminApp /></RequireRole>} />

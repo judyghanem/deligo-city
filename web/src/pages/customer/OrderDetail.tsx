@@ -8,6 +8,7 @@ import { toast } from '../../store/toast'
 import { useCustomer } from '../../store/customer'
 import { OverlayPage } from '../../components/Overlay'
 import { Stars } from '../../components/brand'
+import { ProductThumb } from '../../components/BusinessCard'
 import { ErrorNote, Input, Modal, Spinner, StatusChip, confirmAction, useLoad } from '../../components/ui'
 import { dateTime, egp, minutesUntil, time } from '../../lib/format'
 
@@ -98,8 +99,8 @@ export default function OrderDetail() {
   const [busy, setBusy] = useState(false)
   const addresses = useLoad(() => (reorderOpen ? api.get<Address[]>('/api/customer/addresses') : Promise.resolve([] as Address[])), [reorderOpen])
 
-  if (loading && !o) return <OverlayPage back={{ to: '/city/orders', label: 'All orders' }}><div className="flex h-40 items-center justify-center"><Spinner className="h-6 w-6 text-cyan" /></div></OverlayPage>
-  if (error || !o) return <OverlayPage back={{ to: '/city/orders', label: 'All orders' }}><ErrorNote message={error || 'Order not found.'} onRetry={reload} /></OverlayPage>
+  if (loading && !o) return <OverlayPage back={{ to: '/orders', label: 'All orders' }}><div className="flex h-40 items-center justify-center"><Spinner className="h-6 w-6 text-cyan" /></div></OverlayPage>
+  if (error || !o) return <OverlayPage back={{ to: '/orders', label: 'All orders' }}><ErrorNote message={error || 'Order not found.'} onRetry={reload} /></OverlayPage>
 
   const cancellable = o.status === 'Placed' || o.status === 'In Progress'
 
@@ -118,7 +119,7 @@ export default function OrderDetail() {
     setBusy(true)
     try {
       const r = await api.post(`/api/customer/orders/${o!.order_id}/reorder`, { address_id })
-      toast.success(r.message); setReorderOpen(false); refresh(); navigate('/city/orders')
+      toast.success(r.message); setReorderOpen(false); refresh(); navigate('/orders')
     } catch (e: any) { toast.error(e.message) } finally { setBusy(false) }
   }
 
@@ -130,7 +131,7 @@ export default function OrderDetail() {
   }
 
   return (
-    <OverlayPage back={{ to: '/city/orders', label: 'All orders' }}>
+    <OverlayPage back={{ to: '/orders', label: 'All orders' }}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="eyebrow">Order #{o.order_id} · {dateTime(o.order_date)}</div>
@@ -159,7 +160,8 @@ export default function OrderDetail() {
                 <Progress s={s} now={o.now} />
                 <ul className="mt-4 divide-y divide-white/[0.04] border-t hairline text-[13px]">
                   {lines.map((i) => (
-                    <li key={i.product_id} className="flex gap-3 py-2">
+                    <li key={i.product_id} className="flex items-center gap-3 py-2">
+                      <ProductThumb p={i} size={40} className="h-[40px] w-[40px]" />
                       <span className="font-mono text-[12px] text-mist">{i.quantity}×</span>
                       <span className="flex-1">{i.product_name}{i.notes && <span className="block text-[11.5px] text-fog">“{i.notes}”</span>}</span>
                       <span className="price">{egp(i.line_total)}</span>

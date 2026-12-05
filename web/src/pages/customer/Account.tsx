@@ -1,6 +1,7 @@
 // Customer account: profile and wallet, addresses, cards, vouchers, favorites and recommendations.
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ProductThumb } from '../../components/BusinessCard'
 import { api } from '../../lib/api'
 import type { Address, Card, CustomerProfile, Voucher } from '../../lib/types'
 import { useCustomer } from '../../store/customer'
@@ -22,7 +23,8 @@ interface Home {
 type Tab = 'addresses' | 'cards' | 'vouchers' | 'favorites' | 'security'
 
 export default function Account() {
-  const [tab, setTab] = useState<Tab>('addresses')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<Tab>((['addresses', 'cards', 'vouchers', 'favorites', 'security'].includes(params.get('tab') || '') ? params.get('tab') : 'addresses') as Tab)
   const home = useLoad(() => api.get<Home>('/api/customer/home'), [])
   const p = home.data?.profile
   return (
@@ -152,7 +154,7 @@ function Favorites({ home }: { home: Home }) {
         {home.favorite_businesses.length === 0 ? <Empty title="None yet">Tap the heart on a business page.</Empty> : (
           <div className="grid gap-1.5">
             {home.favorite_businesses.map((b) => (
-              <Link key={b.business_id} to={`/city/b/${b.business_id}`} className="panel-flat flex justify-between px-4 py-2.5 hover:border-cyan/40">
+              <Link key={b.business_id} to={`/b/${b.business_id}`} className="panel-flat flex justify-between px-4 py-2.5 hover:border-cyan/40">
                 <span className="text-[13.5px] font-semibold">{b.business_name}</span><span className="text-[12px] text-mist">{b.zone_name}</span>
               </Link>
             ))}
@@ -162,8 +164,9 @@ function Favorites({ home }: { home: Home }) {
         {home.favorites.length === 0 ? <Empty title="None yet" /> : (
           <div className="grid gap-1.5">
             {home.favorites.map((f) => (
-              <div key={f.product_id} className="panel-flat flex justify-between px-4 py-2.5">
-                <span className="text-[13.5px]">{f.product_name} <span className="text-mist">· {f.business_name}</span></span>
+              <div key={f.product_id} className="panel-flat flex items-center gap-3 px-3 py-2.5">
+                <ProductThumb p={f} size={44} className="h-[44px] w-[44px]" />
+                <span className="flex-1 text-[13.5px]">{f.product_name} <span className="text-mist">· {f.business_name}</span></span>
                 {!f.is_orderable && <span className="text-[11.5px] text-fog">unavailable</span>}
               </div>
             ))}
@@ -175,8 +178,9 @@ function Favorites({ home }: { home: Home }) {
         {home.recommended.length === 0 ? <Empty title="Order a few times and we will suggest more" /> : (
           <div className="grid gap-1.5">
             {home.recommended.map((r) => (
-              <div key={r.product_id} className="panel-flat flex items-center justify-between px-4 py-2.5">
-                <span><span className="text-[13.5px] font-semibold">{r.product_name}</span><span className="block text-[11.5px] text-mist">{r.business_name} · {r.category}</span></span>
+              <div key={r.product_id} className="panel-flat flex items-center gap-3 px-3 py-2.5">
+                <ProductThumb p={r} size={44} className="h-[44px] w-[44px]" />
+                <span className="flex-1"><span className="text-[13.5px] font-semibold">{r.product_name}</span><span className="block text-[11.5px] text-mist">{r.business_name} · {r.category}</span></span>
                 <span className="price text-[13px]">{egp(r.final_price)}</span>
               </div>
             ))}

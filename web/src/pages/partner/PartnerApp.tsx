@@ -7,6 +7,8 @@ import { useCity } from '../../store/city'
 import { toast } from '../../store/toast'
 import { Bar, DashShell, RangePicker } from '../../components/DashShell'
 import { BusinessMark, Stars } from '../../components/brand'
+import { Photo, ProductThumb } from '../../components/BusinessCard'
+import { businessPhoto } from '../../lib/photos'
 import { ChangePassword } from '../../components/ChangePassword'
 import { Empty, ErrorNote, Input, Modal, SectionTitle, Select, Spinner, Stat, StatusChip, confirmAction, useLoad } from '../../components/ui'
 import { date, egp, hours, rating, todayISO } from '../../lib/format'
@@ -69,6 +71,7 @@ function Overview({ home, reload }: { home: Home; reload: () => void }) {
         <Stat label="Delivery time" value={`${b.expected_delivery_time}m`} sub="expected" />
         <Stat label="Zone" value={<span className="text-[18px]">{b.zone_name}</span>} tone="cyan" />
       </div>
+      {city && <Photo src={businessPhoto(city, 1200, 360)} alt={b.business_name} className="mt-4 h-[150px] rounded-md border border-white/[0.06]" />}
       <div className="panel-flat mt-4 flex flex-wrap gap-6 p-5">
         {city ? <BusinessMark business={city} size={72} /> : null}
         <dl className="grid flex-1 grid-cols-1 gap-x-8 gap-y-2.5 text-[13.5px] sm:grid-cols-2">
@@ -128,7 +131,7 @@ function RegisterBusiness({ onDone }: { onDone: () => void }) {
   return (
     <>
       <SectionTitle eyebrow="Welcome, partner" title="Open your doors on DeliGo" />
-      <p className="mt-2 max-w-xl text-[13.5px] text-mist">Register your restaurant or pharmacy. An admin reviews it; once approved, it lights up in the 3D city with its own storefront.</p>
+      <p className="mt-2 max-w-xl text-[13.5px] text-mist">Register your restaurant or pharmacy. An admin reviews it; once approved, it appears on DeliGo with its menu (and its own storefront in the 3D city).</p>
       <form onSubmit={submit} noValidate className="panel-flat mt-5 grid gap-4 p-5 sm:grid-cols-2">
         <Input label="Business name" maxLength={100} {...bind('name')} />
         <Select label="Type" {...bind('business_type')}><option>Restaurant</option><option>Pharmacy</option></Select>
@@ -246,7 +249,7 @@ function Products({ biz }: { biz: Biz }) {
               <tbody>
                 {data!.filter((m) => m.category === g).map((m) => (
                   <tr key={m.product_id}>
-                    <td><div className="font-semibold">{m.product_name}</div>{m.description && <div className="max-w-[320px] truncate text-[12px] text-mist">{m.description}</div>}</td>
+                    <td><div className="flex items-center gap-3"><ProductThumb p={m} size={44} className="h-[44px] w-[44px]" /><div className="min-w-0"><div className="font-semibold">{m.product_name}</div>{m.description && <div className="max-w-[320px] truncate text-[12px] text-mist">{m.description}</div>}</div></div></td>
                     <td className="price">{egp(m.price)}</td>
                     <td className="price text-pink">{m.discount_amount > 0 ? `−${egp(m.discount_amount)}` : '—'}</td>
                     <td className="price">{egp(m.final_price)}</td>

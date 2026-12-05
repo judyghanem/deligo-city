@@ -25,8 +25,9 @@ interface CityState {
 
   quality: Quality
   setQuality: (q: Quality) => void
-  mode3d: boolean
-  setMode3d: (v: boolean) => void
+  /** Area chosen by a guest to see what delivers there (customers use their active address). */
+  guestZoneId: number | null
+  setGuestZone: (id: number | null) => void
 
   // live exploration state (written by the 3D scene, read by the HUD)
   nearbyId: number | null
@@ -58,8 +59,8 @@ export const useCity = create<CityState>((set, get) => ({
 
   quality: initialQuality(),
   setQuality(q) { localStorage.setItem('deligo.quality', q); set({ quality: q }) },
-  mode3d: localStorage.getItem('deligo.mode') !== '2d',
-  setMode3d(v) { localStorage.setItem('deligo.mode', v ? '3d' : '2d'); set({ mode3d: v }) },
+  guestZoneId: Number(localStorage.getItem('deligo.zone')) || null,
+  setGuestZone(id) { if (id) localStorage.setItem('deligo.zone', String(id)); else localStorage.removeItem('deligo.zone'); set({ guestZoneId: id }) },
 
   nearbyId: null,
   targetId: null,

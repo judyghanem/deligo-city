@@ -1,57 +1,46 @@
-// 2D browsing: the same businesses as the city, as a searchable, filterable list.
+// Browse: every restaurant and pharmacy as a searchable, filterable photo grid.
 // Signed-in customers search with Search_Platform and browse categories with Nearby_Businesses_By_Category.
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useCity } from '../store/city'
 import { useSession } from '../store/session'
 import { useCustomer } from '../store/customer'
 import { api, qs } from '../lib/api'
-import type { CityBusiness } from '../lib/types'
 import { OverlayPage } from '../components/Overlay'
-import { BusinessMark, Stars } from '../components/brand'
 import { Empty, Spinner } from '../components/ui'
-import { GraphicsSettings, kindOf } from '../city/hud/Hud'
-import { egp, hours, rating } from '../lib/format'
+import { BusinessCard, Photo } from '../components/BusinessCard'
+import { useDeliveryZone } from '../components/SiteLayout'
+import { categoryPhoto } from '../lib/photos'
 
 type Nearby = { business_id: number; business_name: string; zone_name: string; same_zone: number; zone_avg_delivery_time: number | null; avg_rating: number | null; ratings_count: number }
 
-function Row({ b, note }: { b: CityBusiness; note?: string }) {
-  const state = b.status === 'Pending' ? 'Opening soon' : b.status === 'Suspended' ? 'Paused' : b.is_open_now ? 'Open' : 'Closed'
-  return (
-    <Link to={`/city/b/${b.business_id}`} className="panel-flat group flex items-center gap-4 px-4 py-3.5 transition-colors hover:border-cyan/40">
-      <BusinessMark business={b} size={48} glow={false} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-[15px] font-bold group-hover:text-cyan">{b.business_name}</span>
-          <span className={`chip ${state === 'Open' ? 'border-mint/40 text-mint' : state === 'Opening soon' ? 'border-amber/40 text-amber' : 'border-fog/50 text-mist'}`}>{state}</span>
-        </div>
-        <div className="mt-0.5 truncate text-[12.5px] text-mist">{kindOf(b)} · {b.zone_name}{b.description ? ` · ${b.description}` : ''}</div>
-        {note && <div className="mt-0.5 text-[11.5px] text-cyan">{note}</div>}
-      </div>
-      <div className="hidden shrink-0 text-right sm:block">
-        <div className="flex items-center justify-end gap-1.5"><Stars value={b.avg_rating} size={10} /><span className="font-mono text-[12px] text-ivory-dim">{rating(b.avg_rating)}</span></div>
-        <div className="mt-0.5 font-mono text-[11px] text-fog">{hours(b.opening_hour, b.closing_hour)} · ~{b.expected_delivery_time}m · {egp(b.delivery_fee)}</div>
-      </div>
-    </Link>
-  )
-}
-
 export default function Discover() {
-  const { businesses, zones, categories, mode3d, setMode3d } = useCity()
+  const { businesses, zones, categories } = useCity()
+  const [params, setParams] = useSearchParams()
+  const { zoneId } = useDeliveryZone()
   const user = useSession((s) => s.user)
   const profile = useCustomer((s) => s.profile)
   const isCustomer = user?.role === 'customer'
-  const [q, setQ] = useState('')
-  const [type, setType] = useState<'' | 'Restaurant' | 'Pharmacy'>('')
+  const [q, setQ] = useState(params.get('q') || '')
+  const [type, setType] = useState<'' | 'Restaurant' | 'Pharmacy'>((params.get('type') as any) || '')
   const [zone, setZone] = useState<number | ''>('')
   const [cuisine, setCuisine] = useState('')
   const [openOnly, setOpenOnly] = useState(false)
-  const [category, setCategory] = useState('')
+  const [category, setCategory] = useState(params.get('category') || '')
+  // keep the address bar in step, so a search can be shared or reloaded
+  useEffect(() => {
+    const next: Record<string, string> = {}
+    if (q.trim()) next.q = q.trim(); if (type) next.type = type; if (category) next.category = category
+    setParams(next, { replace: true })
+  }, [q, type, category, setParams])
+  useEffect(() => { setQ(params.get('q') || ''); setCategory(params.get('category') || ''); setType((params.get('type') as any) || '') }, [params.get('q'), params.get('category'), params.get('type')])
   const [serverHits, setServerHits] = useState<{ business_id: number; priority: number }[] | null>(null)
   const [nearby, setNearby] = useState<Nearby[] | null>(null)
   const [loading, setLoading] = useState(false)
 
-  useEffect(() => { if (isCustomer && profile?.active_zone_id && zone === '') setZone(profile.active_zone_id) }, [isCustomer, profile, zone])
+  // start filtered to the delivery area once; the zone menu can still widen it to all zones
+  const zoneSet = useRef(false)
+  useEffect(() => { if (!zoneSet.current && zoneId) { zoneSet.current = true; setZone(zoneId) } }, [zoneId])
 
   // customers: Search_Platform (ranked by the database); guests: name/cuisine match in the browser
   useEffect(() => {
@@ -91,14 +80,10 @@ export default function Discover() {
   }, [businesses, type, zone, cuisine, openOnly, q, serverHits])
 
   return (
-    <OverlayPage wide back={mode3d ? { to: '/city', label: 'Back to the street' } : { to: '/', label: 'Start' }}>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="eyebrow">{mode3d ? 'List view' : '2D browsing'}</div>
-          <h1 className="display mt-1 text-[44px] leading-none">Every door in the district</h1>
-          <p className="mt-2 text-[13.5px] text-mist">{businesses.length} businesses across {zones.length} zones, straight from the DeliGo database.</p>
-        </div>
-        {!mode3d && <button className="btn-ghost btn-sm" onClick={() => setMode3d(true)}>Walk the 3D city instead</button>}
+    <OverlayPage wide back={{ to: '/', label: 'Home' }}>
+      <div>
+        <h1 className="display text-[40px] leading-none sm:text-[44px]">{q.trim() ? `Results for “${q.trim()}”` : type === 'Pharmacy' ? 'Pharmacies' : type === 'Restaurant' ? 'Restaurants' : 'All restaurants & pharmacies'}</h1>
+        <p className="mt-2 text-[13.5px] text-mist">{list.length} of {businesses.length} places across {zones.length} zones.</p>
       </div>
 
       <div className="panel-flat mt-5 grid gap-3 p-3 md:grid-cols-[1fr_auto_auto_auto_auto]">
@@ -119,16 +104,16 @@ export default function Discover() {
 
       {categories.length > 0 && (
         <div className="mt-4">
-          <div className="eyebrow mb-2">Browse by product category {isCustomer ? '· near your active address' : ''}</div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="eyebrow mb-2">What are you craving? {isCustomer ? '· near your active address' : ''}</div>
+          <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
             {categories.map((c) => (
-              <button key={c.category} onClick={() => setCategory(category === c.category ? '' : c.category)}
-                className={`rounded-xs border px-2.5 py-1 text-[12px] font-semibold ${category === c.category ? 'border-amber/60 bg-amber/[0.08] text-amber' : 'border-slate-line text-mist hover:text-ivory'}`}>
-                {c.category} <span className="font-mono text-[10.5px] text-fog">{c.product_count}</span>
+              <button key={c.category} onClick={() => setCategory(category === c.category ? '' : c.category)} className="group w-[76px] shrink-0 text-center">
+                <Photo src={categoryPhoto(c.category, 160, 160)} alt="" className={`mx-auto h-16 w-16 rounded-full border-2 ${category === c.category ? 'border-cyan' : 'border-transparent group-hover:border-white/20'}`} />
+                <span className={`mt-1.5 block truncate text-[11.5px] font-semibold ${category === c.category ? 'text-cyan' : 'text-ivory-dim'}`}>{c.category}</span>
               </button>
             ))}
           </div>
-          {category && !isCustomer && <p className="mt-2 text-[12.5px] text-mist"><Link className="btn-link" to="/" state={{ need: 'customer' }}>Sign in</Link> to see which businesses near you sell {category}.</p>}
+          {category && !isCustomer && <p className="mt-2 text-[12.5px] text-mist"><Link className="btn-link" to="/signin" state={{ need: 'customer', from: '/browse' }}>Sign in</Link> to see which businesses near you sell {category}.</p>}
         </div>
       )}
 
@@ -138,10 +123,10 @@ export default function Discover() {
         <section className="mt-5">
           <h2 className="eyebrow mb-2 text-amber">{category} near you</h2>
           {nearby.length === 0 ? <Empty title={`No business sells ${category} yet`} /> : (
-            <div className="grid gap-2">
+            <div className="grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
               {nearby.map((n) => {
                 const b = businesses.find((x) => x.business_id === n.business_id)
-                return b ? <Row key={n.business_id} b={b} note={n.same_zone ? 'In your zone' + (n.zone_avg_delivery_time ? ` · deliveries here average ${Math.round(n.zone_avg_delivery_time)} min` : '') : `In ${n.zone_name}`} /> : null
+                return b ? <div key={n.business_id}><BusinessCard b={b} outsideZone={!n.same_zone} />{n.same_zone && n.zone_avg_delivery_time ? <p className="mt-0.5 text-[11.5px] text-cyan">Deliveries in your zone average {Math.round(n.zone_avg_delivery_time)} min</p> : null}</div> : null
               })}
             </div>
           )}
@@ -151,11 +136,10 @@ export default function Discover() {
       <section className="mt-6">
         {nearby && <h2 className="eyebrow mb-2">All matching businesses</h2>}
         {list.length === 0 ? <Empty title="No business matches">Try another zone, cuisine or search.</Empty> : (
-          <div className="grid gap-2">{list.map((b) => <Row key={b.business_id} b={b} />)}</div>
+          <div className="grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">{list.map((b) => <BusinessCard key={b.business_id} b={b} outsideZone={profile?.active_zone_id != null && b.zone_id !== profile.active_zone_id} />)}</div>
         )}
       </section>
 
-      <div className="mt-8 max-w-xs"><div className="panel-flat"><GraphicsSettings /></div></div>
     </OverlayPage>
   )
 }

@@ -1,18 +1,17 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Wordmark } from '../components/brand'
 import { Input, Select, Spinner, Tabs, ErrorNote } from '../components/ui'
 import { useSession, HOME_OF } from '../store/session'
 import { useCity } from '../store/city'
+import { HERO_PHOTO } from '../lib/photos'
 import { api } from '../lib/api'
 import type { Role } from '../lib/types'
 import { toast } from '../store/toast'
 
-const CityScene = lazy(() => import('../city/CityScene'))
-
 const ROLE_LABEL: Record<Role, string> = { customer: 'Customer', partner: 'Partner', rider: 'Rider', admin: 'Admin' }
 const ROLE_BLURB: Record<Role, string> = {
-  customer: 'Walk the district, step inside, order to your door.',
+  customer: 'Order food and pharmacy essentials to your door.',
   partner: 'Run your restaurant or pharmacy and its menu.',
   rider: 'Pick up, deliver and track your earnings.',
   admin: 'Govern the platform and read its pulse.',
@@ -21,75 +20,55 @@ const ROLE_BLURB: Record<Role, string> = {
 export default function Start({ serverDown }: { serverDown: boolean }) {
   const user = useSession((s) => s.user)
   const navigate = useNavigate()
-  const location = useLocation() as { state?: { need?: Role } }
-  const city = useCity()
+  const location = useLocation() as { state?: { need?: Role; from?: string } }
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [role, setRole] = useState<Role>(location.state?.need || 'customer')
 
-  useEffect(() => { if (user) navigate(HOME_OF[user.role], { replace: true }) }, [user, navigate])
+  useEffect(() => {
+    if (!user) return
+    const from = location.state?.from
+    navigate(user.role === 'customer' && from && from !== '/signin' ? from : HOME_OF[user.role], { replace: true })
+  }, [user, navigate, location.state])
 
   const canRegister = role !== 'admin'
   return (
-    <div className="relative min-h-full overflow-hidden bg-night-900">
-      {/* live city flyover behind the page */}
-      <div className="fixed inset-0">
-        {city.status === 'ready' && city.mode3d && (
-          <Suspense fallback={null}>
-            <CityScene businesses={city.businesses} zones={city.zones} activeZoneId={null} entering={null} onEnter={() => {}} paused={false} frozen cinematic />
-          </Suspense>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-r from-night-950/95 via-night-900/70 to-night-900/10" />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-night-950 to-transparent" />
-      </div>
-
-      <div className="relative mx-auto grid min-h-full max-w-[1240px] grid-cols-1 items-center gap-10 px-5 py-10 lg:grid-cols-[1.05fr_420px] lg:px-10">
-        <section className="anim-fade-up">
-          <Wordmark />
-          <div className="eyebrow mt-10 text-cyan/80">Food · Pharmacy · Delivered</div>
-          <h1 className="display mt-3 text-[clamp(44px,7vw,92px)] leading-[0.92] text-ivory">
-            The city is <span className="italic text-amber">open</span><br />after dark.
-          </h1>
-          <p className="mt-6 max-w-[520px] text-[16px] leading-relaxed text-ivory-dim">
-            Walk a neon-lit district, find a storefront that catches your eye, step through the door and order.
-            Every building, menu and price comes live from the DeliGo database.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <button className="btn-primary px-5 py-2.5 text-[14px]" onClick={() => navigate('/city')}>
-              Enter the city
-              <svg viewBox="0 0 20 20" className="h-4 w-4"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>
-            </button>
-            <button className="btn-ghost px-4 py-2.5" onClick={() => navigate('/city/discover')}>Browse without 3D</button>
+    <div className="relative min-h-full bg-night-900">
+      <div className="mx-auto grid min-h-full max-w-[1180px] grid-cols-1 gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[1fr_440px] lg:items-center lg:py-12">
+        <section className="relative hidden overflow-hidden rounded-md border border-white/[0.06] lg:block lg:h-[620px]">
+          <img src={HERO_PHOTO(1200)} alt="A café terrace lit up at night" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-night-950 via-night-950/50 to-night-950/10" />
+          <div className="absolute inset-x-0 bottom-0 p-8">
+            <Link to="/"><Wordmark /></Link>
+            <h1 className="display mt-5 text-[52px] leading-[0.95] text-ivory">Dinner from Cairo’s best kitchens, <span className="italic text-amber">at your door.</span></h1>
+            <p className="mt-3 max-w-md text-[14.5px] leading-relaxed text-ivory-dim">Restaurants and pharmacies across your district, with live order tracking from kitchen to door.</p>
           </div>
-          <dl className="mt-12 grid max-w-[520px] grid-cols-3 gap-6 border-t hairline pt-6">
-            <div><dt className="eyebrow">Districts</dt><dd className="mt-1 font-mono text-[22px] text-ivory">{city.zones.length || '—'}</dd></div>
-            <div><dt className="eyebrow">Open doors</dt><dd className="mt-1 font-mono text-[22px] text-ivory">{city.businesses.filter((b) => b.status === 'Active').length || '—'}</dd></div>
-            <div><dt className="eyebrow">On the menu</dt><dd className="mt-1 font-mono text-[22px] text-ivory">{city.businesses.reduce((s, b) => s + b.available_products, 0) || '—'}</dd></div>
-          </dl>
-          {serverDown && <div className="mt-6 max-w-[520px]"><ErrorNote message="The DeliGo server is not answering right now. Reload the page in a minute." onRetry={() => location && window.location.reload()} /></div>}
         </section>
 
-        <section className="panel anim-fade-up p-6 [animation-delay:120ms]">
-          <div className="flex items-center justify-between">
+        <section className="anim-fade-up">
+          <div className="mb-6 flex items-center justify-between lg:hidden"><Link to="/"><Wordmark /></Link></div>
+          <Link to="/" className="btn-link mb-4">← Back to restaurants</Link>
+          <div className="panel p-6">
             <Tabs value={mode} onChange={(v) => { setMode(v); if (v === 'register' && role === 'admin') setRole('customer') }}
               items={[{ value: 'login', label: 'Sign in' }, { value: 'register', label: 'Create account' }]} />
+            <div className="mt-5 grid grid-cols-4 gap-1" role="radiogroup" aria-label="Account type">
+              {(['customer', 'partner', 'rider', 'admin'] as Role[]).map((r) => {
+                const disabled = mode === 'register' && r === 'admin'
+                return (
+                  <button key={r} role="radio" aria-checked={role === r} disabled={disabled} onClick={() => setRole(r)}
+                    className={`rounded-xs border px-2 py-2 text-[12px] font-semibold transition-colors disabled:opacity-30 ${role === r ? 'border-cyan/60 bg-cyan/[0.08] text-ivory' : 'border-slate-line text-mist hover:text-ivory'}`}>
+                    {ROLE_LABEL[r]}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-3 text-[12.5px] text-mist">{ROLE_BLURB[role]}</p>
+            <div className="mt-5">
+              {mode === 'login' || !canRegister
+                ? <LoginForm role={role} />
+                : <RegisterForm role={role as Exclude<Role, 'admin'>} onDone={() => setMode('login')} />}
+            </div>
           </div>
-          <div className="mt-5 grid grid-cols-4 gap-1" role="radiogroup" aria-label="Account type">
-            {(['customer', 'partner', 'rider', 'admin'] as Role[]).map((r) => {
-              const disabled = mode === 'register' && r === 'admin'
-              return (
-                <button key={r} role="radio" aria-checked={role === r} disabled={disabled} onClick={() => setRole(r)}
-                  className={`rounded-xs border px-2 py-2 text-[12px] font-semibold transition-colors disabled:opacity-30 ${role === r ? 'border-cyan/60 bg-cyan/[0.08] text-ivory' : 'border-slate-line text-mist hover:text-ivory'}`}>
-                  {ROLE_LABEL[r]}
-                </button>
-              )
-            })}
-          </div>
-          <p className="mt-3 text-[12.5px] text-mist">{ROLE_BLURB[role]}</p>
-          <div className="mt-5">
-            {mode === 'login' || !canRegister
-              ? <LoginForm role={role} />
-              : <RegisterForm role={role as Exclude<Role, 'admin'>} onDone={() => setMode('login')} />}
-          </div>
+          {serverDown && <div className="mt-4"><ErrorNote message="The DeliGo server is not answering right now. Reload the page in a minute." onRetry={() => window.location.reload()} /></div>}
         </section>
       </div>
     </div>
@@ -98,7 +77,6 @@ export default function Start({ serverDown }: { serverDown: boolean }) {
 
 function LoginForm({ role }: { role: Role }) {
   const login = useSession((s) => s.login)
-  const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -110,7 +88,7 @@ function LoginForm({ role }: { role: Role }) {
     try {
       const u = await login(role, username.trim(), password)
       toast.success(`Welcome back, ${u.name.split(' ')[0]}.`)
-      navigate(HOME_OF[u.role], { replace: true })
+      /* Start redirects once the session is set */ void u.role
     } catch (err: any) {
       setError(err.message)
     } finally { setBusy(false) }

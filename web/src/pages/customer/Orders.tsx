@@ -20,7 +20,7 @@ export default function Orders() {
       <h1 className="display mt-1 text-[44px] leading-none">Order history</h1>
       {loading && !data && <div className="flex h-40 items-center justify-center"><Spinner className="h-6 w-6 text-cyan" /></div>}
       {error && <div className="mt-4"><ErrorNote message={error} onRetry={reload} /></div>}
-      {data && data.length === 0 && <Empty title="No orders yet"><Link to="/city" className="btn-link">Walk the street and pick a place</Link></Empty>}
+      {data && data.length === 0 && <Empty title="No orders yet"><Link to="/" className="btn-link">Find a restaurant</Link></Empty>}
       {active.length > 0 && (
         <section className="mt-6">
           <h2 className="eyebrow mb-2 text-cyan">On the way</h2>
@@ -39,7 +39,7 @@ export default function Orders() {
 
 function OrderLink({ o }: { o: OrderRow }) {
   return (
-    <Link to={`/city/orders/${o.order_id}`} className="panel-flat flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3.5 transition-colors hover:border-cyan/40">
+    <Link to={`/orders/${o.order_id}`} className="panel-flat flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3.5 transition-colors hover:border-cyan/40">
       <div className="font-mono text-[13px] text-mist">#{o.order_id}</div>
       <div className="min-w-[160px] flex-1">
         <div className="text-[14px] font-semibold">{dateTime(o.order_date)}</div>

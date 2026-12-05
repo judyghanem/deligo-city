@@ -40,7 +40,7 @@ export const useSession = create<SessionState>((set) => ({
 onUnauthorized(() => useSession.setState({ user: null, expired: true }))
 
 export const HOME_OF: Record<Role, string> = {
-  customer: '/city',
+  customer: '/',
   partner: '/partner',
   rider: '/rider',
   admin: '/admin',

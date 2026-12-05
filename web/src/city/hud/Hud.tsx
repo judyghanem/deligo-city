@@ -97,7 +97,7 @@ export function TopBar({ onPick }: { onPick: (b: CityBusiness) => void }) {
       <CitySearch onPick={onPick} className="pointer-events-auto w-full max-w-[420px]" />
       <div className="flex-1" />
       {isCustomer && profile && (
-        <Link to="/city/account" className="pointer-events-auto panel hidden h-10 items-center gap-3 px-3 md:flex" title="Your account">
+        <Link to="/account" className="pointer-events-auto panel hidden h-10 items-center gap-3 px-3 md:flex" title="Your account">
           <span className="text-left leading-tight">
             <span className="block text-[12.5px] font-semibold">{profile.customer_name}</span>
             <span className="block max-w-[200px] truncate text-[10.5px] text-mist">
@@ -121,7 +121,7 @@ export function TopBar({ onPick }: { onPick: (b: CityBusiness) => void }) {
         </button>
       )}
       {!user && (
-        <button className="pointer-events-auto btn-primary h-10" onClick={() => navigate('/', { state: { need: 'customer' } })}><span className="sm:hidden">Sign in</span><span className="hidden sm:inline">Sign in to order</span></button>
+        <button className="pointer-events-auto btn-primary h-10" onClick={() => navigate('/signin', { state: { need: 'customer', from: '/city' } })}><span className="sm:hidden">Sign in</span><span className="hidden sm:inline">Sign in to order</span></button>
       )}
       <div className="pointer-events-auto relative">
         <button className="panel flex h-10 w-10 items-center justify-center hover:border-cyan/50" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu}>
@@ -131,18 +131,18 @@ export function TopBar({ onPick }: { onPick: (b: CityBusiness) => void }) {
           <div className="panel absolute right-0 top-12 z-30 w-60 p-1.5 anim-fade-in" onMouseLeave={() => setMenu(false)}>
             {isCustomer && (
               <>
-                <MenuLink to="/city/orders" onClick={() => setMenu(false)}>My orders</MenuLink>
-                <MenuLink to="/city/account" onClick={() => setMenu(false)}>Account, addresses &amp; cards</MenuLink>
+                <MenuLink to="/orders" onClick={() => setMenu(false)}>My orders</MenuLink>
+                <MenuLink to="/account" onClick={() => setMenu(false)}>Account, addresses &amp; cards</MenuLink>
               </>
             )}
-            <MenuLink to="/city/discover" onClick={() => setMenu(false)}>Browse as a list</MenuLink>
+            <MenuLink to="/" onClick={() => setMenu(false)}>Back to the website</MenuLink>
             <GraphicsSettings />
             <div className="my-1 h-px bg-slate-line/60" />
             {user ? (
               <button className="w-full rounded-xs px-3 py-2 text-left text-[13px] text-coral hover:bg-white/[0.05]"
                 onClick={() => { logout(); resetCustomer(); setMenu(false); navigate('/') }}>Sign out</button>
             ) : (
-              <MenuLink to="/" onClick={() => setMenu(false)}>Sign in or create an account</MenuLink>
+              <MenuLink to="/signin" onClick={() => setMenu(false)}>Sign in or create an account</MenuLink>
             )}
           </div>
         )}
@@ -156,7 +156,7 @@ function MenuLink({ to, children, onClick }: { to: string; children: React.React
 }
 
 export function GraphicsSettings() {
-  const { quality, setQuality, mode3d, setMode3d } = useCity()
+  const { quality, setQuality } = useCity()
   return (
     <div className="px-3 py-2">
       <div className="eyebrow mb-1.5 text-[9.5px]">Graphics</div>
@@ -166,9 +166,9 @@ export function GraphicsSettings() {
             className={`flex-1 rounded-xs border px-2 py-1 text-[11.5px] font-semibold capitalize ${quality === q ? 'border-cyan/60 text-cyan' : 'border-slate-line text-mist hover:text-ivory'}`}>{q}</button>
         ))}
       </div>
-      <button onClick={() => setMode3d(!mode3d)} className="mt-2 w-full rounded-xs border border-slate-line px-2 py-1.5 text-[11.5px] font-semibold text-ivory-dim hover:text-ivory">
-        {mode3d ? 'Switch to 2D browsing' : 'Switch to the 3D city'}
-      </button>
+      <Link to="/" className="mt-2 block w-full rounded-xs border border-slate-line px-2 py-1.5 text-center text-[11.5px] font-semibold text-ivory-dim hover:text-ivory">
+        Leave the 3D city
+      </Link>
     </div>
   )
 }
